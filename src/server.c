@@ -153,11 +153,21 @@ static int	receive_transfer(const int fd, char* tmp_path, char* path, uint64_t f
 	unsigned char	file_hash_raw[33];
 	char			file_hash[65];
 	char			buf[65536];
+	mode_t			mask;
 
-	file_fd = open(tmp_path, O_CREAT | O_TRUNC | O_WRONLY, 0644);
+	file_fd = mkstemps(tmp_path, 5); // 5 = strlen(".part"), never reuses an existing file
 	if (file_fd == -1)
 	{
 		fprintf(stderr, "✘ Couldnt open file.\n");
+		return (1);
+	}
+	mask = umask(0);
+	umask(mask);
+	if (fchmod(file_fd, 0644 & ~mask) == -1) // mkstemps makes it 0600
+	{
+		fprintf(stderr, "✘ Couldnt set file permissions.\n");
+		close(file_fd);
+		unlink(tmp_path);
 		return (1);
 	}
 	chk = -2;
@@ -347,7 +357,7 @@ int	server(void)
 		return (1);
 	}
 	snprintf(file_path, sizeof file_path, "%s/%s", downloads_folder, file_name);
-	snprintf(tmp_path, sizeof tmp_path, "%s/%.*s.part", downloads_folder, NAME_MAX - 5, file_name);
+	snprintf(tmp_path, sizeof tmp_path, "%s/%.*s.XXXXXX.part", downloads_folder, NAME_MAX - 12, file_name);
 	status = GO;
 	if (write_x_bytes(client_fd, 1, &status) != 1)
 	{

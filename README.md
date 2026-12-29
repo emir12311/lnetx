@@ -101,7 +101,7 @@ The receiver listens on TCP port `56389` and saves accepted files to `~/Download
 1. The sender hashes the file and sends its name, size and BLAKE3 hash.
 2. The receiver shows the metadata and asks you to confirm.
 3. On `n`, the receiver replies `N` and the sender stops without sending the file.
-4. On `y`, the receiver replies `G` and the file is sent in 64 KiB chunks, written as `<name>.part`.
+4. On `y`, the receiver replies `G` and the file is sent in 64 KiB chunks, written as `<name>.XXXXXX.part` (random suffix, so existing files are never overwritten).
 5. The received file is hashed and compared with the sender's hash.
 6. If the hashes match and no file of that name already exists, it is renamed into `~/Downloads` and the receiver replies `K`. Otherwise it is deleted and the receiver replies `E`.
 7. The sender only reports success once it receives the `K`.
@@ -115,7 +115,7 @@ File
  │                                                    │
  │   ←── N / G  (declined / go) ──────────────────────┘
  │
- └── 64 KiB chunks ──→ Transfer ──→ Write <name>.part
+ └── 64 KiB chunks ──→ Transfer ──→ Write <name>.XXXXXX.part
                                       │
                                       ├── Hash matches ──→ Rename → ~/Downloads ──→ K
                                       │
