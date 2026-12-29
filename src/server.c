@@ -115,6 +115,8 @@ static int	get_metadata(const int fd, char* out_hash, char* out_file_name, uint6
 		return (1);
 	if (memchr(out_hash, '\0', 65) == NULL)
 		return (1);
+	if (strspn(out_hash, "0123456789abcdef") != 64) // gets printed, so only allow a real hash
+		return (1);
 	errno = 0;
 	*out_file_size = strtoull(file_size_buf, &end, 10);
 	if (file_size_buf[0] == '\0' || *end != '\0' || errno == ERANGE)
@@ -322,7 +324,7 @@ int	server(void)
 	}
 	bytes_to_pretty(file_size, file_size_buf);
 	printf("Received metadata:\nFilename %s\nSize: %s\nBLAKE3: %s\n", file_name, file_size_buf, hash);
-	printf("Continue? [Y/n] ");
+	printf("Continue? [y/N] ");
 	fflush(stdout);
 	if (fgets(buf, sizeof buf, stdin) == NULL)
 	{
@@ -333,7 +335,7 @@ int	server(void)
 	}
 	if (strchr(buf, '\n') == NULL)
 		clean_stdin();
-	if (buf[0] == 'n' || buf[0] == 'N')
+	if (buf[0] != 'y' && buf[0] != 'Y')
 	{
 		status = DECLINE;
 		write_x_bytes(client_fd, 1, &status);
