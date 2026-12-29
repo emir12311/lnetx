@@ -139,6 +139,30 @@ int	client(const char* ip, const int port, const char* file)
 		fprintf(stderr, "✘ Invalid IP\n");
 		return (1);
 	}
+	if (realpath(file, path_buf) == NULL)
+	{
+		fprintf(stderr, "✘ Couldnt get file path\n");
+		return (1);
+	}
+	slash_ptr = strrchr(path_buf, '/');
+	if (slash_ptr == NULL)
+	{
+		fprintf(stderr, "✘ Path is invalid\n");
+		return (1);
+	}
+	strcpy(file_name, slash_ptr + 1);
+	printf("Hashing file..\n");
+	if (hash_file(path_buf, hash))
+	{
+		fprintf(stderr, "✘ Couldnt hash file.\n");
+		return (1);
+	}
+	printf("\033[1A\033[2K\r✓ Hashed file\n");
+	if (stat(path_buf, &st) == -1)
+	{
+		fprintf(stderr, "✘ Couldnt call stat() on file\n");
+		return (1);
+	}
 	client_fd = socket(AF_INET, SOCK_STREAM, 0);
 	if (client_fd == -1)
 	{
@@ -152,34 +176,6 @@ int	client(const char* ip, const int port, const char* file)
 		return (1);
 	}
 	printf("✓ Connected\n");
-	if (realpath(file, path_buf) == NULL)
-	{
-		fprintf(stderr, "✘ Couldnt get file path\n");
-		close(client_fd);
-		return (1);
-	}
-	slash_ptr = strrchr(path_buf, '/');
-	if (slash_ptr == NULL)
-	{
-		fprintf(stderr, "✘ Path is invalid\n");
-		close(client_fd);
-		return (1);
-	}
-	strcpy(file_name, slash_ptr + 1);
-	printf("Hashing file..\n");
-	if (hash_file(path_buf, hash))
-	{
-		fprintf(stderr, "✘ Couldnt hash file.\n");
-		close(client_fd);
-		return (1);
-	}
-	printf("\033[1A\033[2K\r✓ Hashed file\n");
-	if (stat(path_buf, &st) == -1)
-	{
-		fprintf(stderr, "✘ Couldnt call stat() on file\n");
-		close(client_fd);
-		return (1);
-	}
 	hash_to_pretty(hash, hash_buf);
 	snprintf(file_size_buf, sizeof(file_size_buf), "%" PRIu64, st.st_size);
 	printf("Sending metadata..\n");

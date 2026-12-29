@@ -2,28 +2,6 @@
 #include "../include/utils.h"
 #include <string.h>
 
-static int resolve_alias(const char *name, char *out_ip, FILE *alias_file)
-{
-	char	line[82];
-	char*	equals;
-
-	rewind(alias_file);
-	while (fgets(line, sizeof(line), alias_file) != NULL)
-	{
-		equals = strchr(line, '=');
-		if (equals == NULL)
-			continue;
-		if ((size_t)(equals - line) != strlen(name))
-			continue;
-		if (strncmp(line, name, (size_t)(equals - line)) != 0)
-			continue;
-		strncpy(out_ip, equals + 1, INET_ADDRSTRLEN);
-		out_ip[strcspn(out_ip, "\n")] = '\0';
-		return (0);
-	}
-	return (1);
-}
-
 static int	is_valid_ip(const char* ip)
 {
 	struct in_addr	addr;
@@ -36,7 +14,7 @@ static int	is_valid_ip(const char* ip)
 static int	is_valid_alias_line(const char *line)
 {
 	const char*		equals;
-	char			ip[INET_ADDRSTRLEN];
+	char			ip[INET_ADDRSTRLEN + 1]; // + 1 for the newline
 	char*			new_line;
 	size_t			alias_len;
 
@@ -57,6 +35,28 @@ static int	is_valid_alias_line(const char *line)
 		return (0);
 	if (!is_valid_ip(ip))
 		return (0);
+	return (1);
+}
+
+static int	resolve_alias(const char *name, char *out_ip, FILE *alias_file)
+{
+	char	line[82];
+	char*	equals;
+
+	rewind(alias_file);
+	while (fgets(line, sizeof(line), alias_file) != NULL)
+	{
+		if (!is_valid_alias_line(line))
+			continue;
+		line[strcspn(line, "\n")] = '\0';
+		equals = strchr(line, '=');
+		if ((size_t)(equals - line) != strlen(name))
+			continue;
+		if (strncmp(line, name, (size_t)(equals - line)) != 0)
+			continue;
+		snprintf(out_ip, INET_ADDRSTRLEN, "%s", equals + 1);
+		return (0);
+	}
 	return (1);
 }
 
@@ -109,6 +109,11 @@ int	alias(const char* name, char* inout_ip, const int mode) // 0 = create new, 1
 	if ((mode == 0 || mode == 2) && strchr(name, '.') != NULL)
 	{
 		fprintf(stderr, "✘ Alias name cant contain a '.'\n");
+		return (1);
+	}
+	if (mode == 0 && (name[0] == '\0' || strchr(name, '=') != NULL))
+	{
+		fprintf(stderr, "✘ Alias name cant be empty or contain a '='\n");
 		return (1);
 	}
 	xdg_folder = getenv("XDG_CONFIG_HOME");

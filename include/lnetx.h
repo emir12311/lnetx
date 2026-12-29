@@ -18,6 +18,8 @@
 
 #define PORT 56389
 
+#define TIMEOUT_SECONDS 30
+
 #define GO		'G'
 #define DECLINE	'N'
 #define OK		'K'

@@ -61,7 +61,10 @@ static int	receive_x_bytes(const int fd, const size_t x, char* buf)
 		{
 			if (errno == EINTR)
 				continue ;
-			fprintf(stderr, "✘ Couldnt receive file.\n");
+			if (errno == EAGAIN || errno == EWOULDBLOCK)
+				fprintf(stderr, "✘ Sender stopped responding.\n");
+			else
+				fprintf(stderr, "✘ Couldnt receive file.\n");
 			return (-1);
 		}
 		offset += (size_t)got;
@@ -250,6 +253,7 @@ int	server(void)
 	socklen_t			client_size;
 	struct sockaddr_in	address;
 	struct pollfd		poll_cursor;
+	struct timeval		timeout;
 	char				file_name[NAME_MAX + 1];
 	char				hash[65]; // normal 256 bit hash = 32 bytes = 64 bytes as chars + null terminator
 	char				file_size_buf[32];
@@ -308,6 +312,15 @@ int	server(void)
 		return (1);
 	}
 	printf("\r\033[2K✓ Got connection\n");
+	timeout.tv_sec = TIMEOUT_SECONDS;
+	timeout.tv_usec = 0;
+	if (setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof timeout) == -1)
+	{
+		fprintf(stderr, "✘ Setting socket options failed.\n");
+		close(client_fd);
+		close(server_fd);
+		return (1);
+	}
 	if (get_metadata(client_fd, hash, file_name, &file_size) != 0)
 	{
 		fprintf(stderr, "✘ Couldnt receive metadata.\n");
